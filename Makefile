@@ -1,6 +1,6 @@
 CXX = g++
-CXXFLAGS = -std=c++17 -Wall -O2
-LIBS = -lsfml-graphics -lsfml-window -lsfml-system
+CXXFLAGS = -std=c++17 -Wall -O2 -pthread
+LIBS = -lsfml-graphics -lsfml-window -lsfml-system -pthread
 
 SRCS = main.cpp ComplexPlane.cpp
 OBJS = $(SRCS:.cpp=.o)

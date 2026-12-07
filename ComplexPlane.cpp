@@ -82,31 +82,67 @@ void ComplexPlane::iterationsToRGB(size_t count,
         b = 25;
     }
 }
+
+void ComplexPlane::renderRows(int startRow, int endRow)
+{
+    for (int i = startRow; i < endRow; i++)
+    {
+        for (int j = 0; j < m_pixel_size.x; j++)
+        {
+            int index = j + i * m_pixel_size.x;
+
+            m_vArray[index].position = {
+                static_cast<float>(j),
+                static_cast<float>(i)
+            };
+
+            Vector2f coord = mapPixelToCoords({j, i});
+
+            size_t count = countIterations(coord);
+
+            Uint8 r, g, b;
+
+            iterationsToRGB(count, r, g, b);
+
+            m_vArray[index].color = {r, g, b};
+        }
+    }
+}
+
 void ComplexPlane::updateRender()
 {
     if (m_state == State::CALCULATING)
     {
-        for (int i = 0; i < m_pixel_size.y; i++)
+        unsigned int numThreads = thread::hardware_concurrency();
+
+        if (numThreads == 0)
         {
-            for (int j = 0; j < m_pixel_size.x; j++)
+            numThreads = 2;
+        }
+
+        vector<thread> threads;
+
+        int rowsPerThread = m_pixel_size.y / numThreads;
+
+        for (unsigned int i = 0; i < numThreads; i++)
+        {
+            int startRow = i * rowsPerThread;
+            int endRow = startRow + rowsPerThread;
+
+            if (i == numThreads - 1)
             {
-                int index = j + i * m_pixel_size.x;
-
-                m_vArray[index].position = {
-                    static_cast<float>(j),
-                    static_cast<float>(i)
-                };
-
-                Vector2f coord = mapPixelToCoords({j, i});
-
-                size_t count = countIterations(coord);
-
-                Uint8 r, g, b;
-
-                iterationsToRGB(count, r, g, b);
-
-                m_vArray[index].color = {r, g, b};
+                endRow = m_pixel_size.y;
             }
+
+            threads.emplace_back(
+                &ComplexPlane::renderRows,
+                this, startRow, endRow
+            );
+        }
+
+        for (auto& t : threads)
+        {
+            t.join();
         }
 
         m_state = State::DISPLAYING;

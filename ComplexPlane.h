@@ -6,6 +6,8 @@
 #include <cmath>
 #include <sstream>
 #include <cstddef>
+#include <thread>
+#include <vector>
 
 using namespace sf;
 using namespace std;
@@ -37,6 +39,7 @@ private:
     void iterationsToRGB(size_t count, Uint8& r,
                          Uint8& g, Uint8& b);
     Vector2f mapPixelToCoords(Vector2i mousePixel);
+    void renderRows(int startRow, int endRow);
 
 public:
     ComplexPlane(int pixelWidth, int pixelHeight);
